@@ -78,6 +78,61 @@ async function onCopyDM() {
   if (!report.value?.dm_template) return;
   await navigator.clipboard.writeText(report.value.dm_template).catch(() => {});
 }
+
+function formatReportText(r: KOLReport): string {
+  const p = r.profile;
+  const c = r.classification;
+  const e = r.engagement;
+  const rec = r.recommendation;
+  const lines = [
+    `KOL Pricing Report — @${r.handle}`,
+    ``,
+    `━━━━ PROFILE ━━━━`,
+    `Name: ${p.name}${p.verified ? " ✓" : ""}`,
+    `Joined: ${p.created_at ? new Date(p.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "—"}`,
+    `Bio: ${p.description || "—"}`,
+    `Followers: ${p.followers_count?.toLocaleString() || "—"}  ·  Following: ${p.following_count?.toLocaleString() || "—"}`,
+    `Tweet count: ${p.tweet_count?.toLocaleString() || "—"}`,
+    ``,
+    `━━━━ VERDICT ━━━━`,
+    `Tier: ${c.tier === "S" ? "S · Blue-chip darling" : c.tier === "A" ? "A · Proven converter" : c.tier === "B" ? "B · Solid pick" : c.tier === "C" ? "C · Dice roll" : c.tier === "M" ? "M · Manual review" : "—"}`,
+    `Preferred: ${c.preferred ? "Yes" : "No"}`,
+    `Excluded: ${c.excluded ? `Yes — ${c.exclusion_reason || "—"}` : "No"}`,
+    `Tool builder: ${c.is_tool_builder ? "Yes" : "No"}`,
+    ``,
+    `━━━━ ENGAGEMENT ━━━━`,
+    `Avg engagement: ${e.engagement_rate != null ? (e.engagement_rate * 100).toFixed(2) + "%" : "—"}`,
+    `Avg impressions: ${e.avg_impressions?.toLocaleString() || "—"}`,
+    ``,
+    `━━━━ PRICING ━━━━`,
+    `Top pick: ${rec.top_pick_collab}`,
+    `Cash range: $${rec.cash_low?.toLocaleString() || "—"} — $${rec.cash_high?.toLocaleString() || "—"}`,
+    ``,
+  ];
+  if (r.dm_template) {
+    lines.push(`━━━━ DM TEMPLATE ━━━━`, r.dm_template, ``);
+  }
+  lines.push(`Generated: ${new Date(r.fetched_at).toLocaleString("en-US")}`);
+  lines.push(`Tool: kol-pricing by @antoniayly`);
+  return lines.join("\n");
+}
+
+async function onCopyReport() {
+  if (!report.value) return;
+  const text = formatReportText(report.value);
+  await navigator.clipboard.writeText(text).then(() => {
+    /* could add toast here */
+  }).catch(() => {});
+}
+
+function onPDF() {
+  window.print();
+}
+
+function onSave() {
+  if (!report.value) return;
+  saveRecord(report.value);
+}
 </script>
 
 <template>
@@ -100,7 +155,7 @@ async function onCopyDM() {
         <Tag :tone="vm.recommendedTag" :style="{ marginLeft: '8px' }">{{ vm.recommendedLabel }}</Tag>
       </div>
 
-      <ProfileHeader :k="vm.profile" />
+      <ProfileHeader :k="vm.profile" @copy-report="onCopyReport" @pdf="onPDF" @save="onSave" />
       <WarningsPanel
         v-if="vm.warnings.length"
         :warnings="vm.warnings"
@@ -155,5 +210,13 @@ main {
   display: grid;
   grid-template-columns: 1.1fr 1.4fr;
   gap: 20px;
+}
+
+@media print {
+  .root { background: #fff; }
+  main { max-width: 100%; padding: 20px; gap: 12px; }
+  .crumb, .actions, .actions-row { display: none !important; }
+  .split { display: block; }
+  .split > * { margin-bottom: 12px; }
 }
 </style>

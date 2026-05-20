@@ -7,6 +7,11 @@ import Tag from "../Tag.vue";
 import Btn from "../Btn.vue";
 import Metric from "../Metric.vue";
 defineProps<{ k: ProfileHeaderVM }>();
+const emit = defineEmits<{
+  "copy-report": [];
+  pdf: [];
+  save: [];
+}>();
 </script>
 
 <template>
@@ -28,10 +33,10 @@ defineProps<{ k: ProfileHeaderVM }>();
         <p v-if="k.bio" class="bio">{{ k.bio }}</p>
       </div>
       <div class="actions">
-        <Btn kind="ink"><template #left><Icon name="copy" color="#fff" /></template>Copy full report</Btn>
+        <Btn kind="ink" @click="emit('copy-report')"><template #left><Icon name="copy" color="#fff" /></template>Copy full report</Btn>
         <div class="actions-row">
-          <Btn kind="ghost" :style="{ flex: 1 }"><template #left><Icon name="download" /></template>PDF</Btn>
-          <Btn kind="ghost" :style="{ flex: 1 }"><template #left><Icon name="save" /></template>Save</Btn>
+          <Btn kind="ghost" :style="{ flex: 1 }" @click="emit('pdf')"><template #left><Icon name="download" /></template>PDF</Btn>
+          <Btn kind="ghost" :style="{ flex: 1 }" @click="emit('save')"><template #left><Icon name="save" /></template>Save</Btn>
         </div>
       </div>
     </div>
