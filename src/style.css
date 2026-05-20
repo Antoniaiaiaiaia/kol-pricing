@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/* ------------- design tokens ------------- */
+:root {
+  --bg: #FAF9F5;
+  --card: #FFFFFF;
+  --line: #ECECEC;
+  --line-soft: #F1EFEA;
+  --ink: #15171A;
+  --ink-2: #646262;
+  --ink-3: #9B9A98;
+  --green: #1AB173;
+  --green-dim: #158C5C;
+  --green-tint: #E6F6EE;
+  --green-soft: #F1FAF5;
+  --green-border: #CFEBDD;
+  --green-fg: #0E6B47;
+  --amber: #E0A300;
+  --amber-tint: #FBF1D6;
+  --amber-border: #F0DFA8;
+  --amber-fg: #8A6500;
+  --red: #D44747;
+  --red-tint: #FBE9E9;
+  --red-soft: #FCF3F2;
+  --red-border: #F1C9C9;
+  --red-fg: #9D2A2A;
+  --neutral-bg: #F4F2EC;
+  --neutral-border: #ECE9E1;
+  --table-head: #FAF8F2;
+}
+
+html, body, #app { margin: 0; background: var(--bg); color: var(--ink); }
+body, button, input, select, textarea {
+  font-family: "Figtree", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-weight: 500;
+}
+::selection { background: var(--green); color: #fff; }
+
+.font-display { font-family: "PT Serif", serif; }
+.font-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+button { font: inherit; cursor: pointer; }
+
+@keyframes skel {
+  0% { background-position: 0% 50%; }
+  100% { background-position: -200% 50%; }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
