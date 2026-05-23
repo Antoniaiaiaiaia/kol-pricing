@@ -1,18 +1,21 @@
-import Anthropic from "@anthropic-ai/sdk";
 import type { KOLReport, Tweet } from "../src/lib/types.js";
 import { product } from "../config/product.js";
 
-let client: Anthropic | null = null;
+/**
+ * DM provider auto-detection:
+ *   ANTHROPIC_API_KEY set → Anthropic (Claude Haiku 4.5)
+ *   DEEPSEEK_API_KEY set  → DeepSeek (deepseek-chat)
+ *   Both set             → Anthropic preferred (backward compatible)
+ *   Neither set          → silent no-op, rest of tool still works
+ */
 
-function getClient(): Anthropic {
-  if (client) return client;
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) throw new Error("ANTHROPIC_API_KEY not set");
-  client = new Anthropic({ apiKey: key });
-  return client;
+type Provider = "anthropic" | "deepseek" | "none";
+
+function detectProvider(): Provider {
+  if (process.env.ANTHROPIC_API_KEY) return "anthropic";
+  if (process.env.DEEPSEEK_API_KEY) return "deepseek";
+  return "none";
 }
-
-const MODEL = "claude-haiku-4-5-20251001";
 
 const TONE_INSTRUCTIONS: Record<string, string> = {
   default:
@@ -30,6 +33,9 @@ export interface DMInput {
 }
 
 export async function generateDM(input: DMInput): Promise<string> {
+  const provider = detectProvider();
+  if (provider === "none") return "";
+
   const { report, recentTweets, tone = "default" } = input;
   const toneInstr = TONE_INSTRUCTIONS[tone] ?? TONE_INSTRUCTIONS.default;
 
@@ -67,16 +73,77 @@ Constraints:
 - No emojis. No exclamation marks. No "Hope this finds you well".
 - Mention ${product.name} naturally. End with a single low-friction ask, not a hard sell.`;
 
-  const resp = await getClient().messages.create({
-    model: MODEL,
-    max_tokens: 400,
-    system: sys,
-    messages: [{ role: "user", content: userMsg }],
+  if (provider === "deepseek") {
+    return callDeepSeek(sys, userMsg);
+  }
+  return callAnthropic(sys, userMsg);
+}
+
+// ── Anthropic (Claude Haiku 4.5) ──────────────────────────────────
+
+async function callAnthropic(system: string, userMessage: string): Promise<string> {
+  const key = process.env.ANTHROPIC_API_KEY!;
+  const resp = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: "claude-haiku-4-5-20251001",
+      max_tokens: 400,
+      system,
+      messages: [{ role: "user", content: userMessage }],
+    }),
   });
-  const block = resp.content[0];
-  if (!block || block.type !== "text") return "";
+
+  if (!resp.ok) {
+    const err = await resp.text().catch(() => "");
+    throw new Error(`Anthropic API error ${resp.status}: ${err.slice(0, 200)}`);
+  }
+
+  const data = (await resp.json()) as {
+    content?: Array<{ type: string; text?: string }>;
+  };
+  const block = data.content?.[0];
+  if (block?.type !== "text" || !block.text) return "";
   return block.text.trim();
 }
+
+// ── DeepSeek (deepseek-chat) ───────────────────────────────────────
+
+async function callDeepSeek(system: string, userMessage: string): Promise<string> {
+  const key = process.env.DEEPSEEK_API_KEY!;
+  const resp = await fetch("https://api.deepseek.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({
+      model: "deepseek-chat",
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: userMessage },
+      ],
+      max_tokens: 400,
+      temperature: 0.7,
+    }),
+  });
+
+  if (!resp.ok) {
+    const err = await resp.text().catch(() => "");
+    throw new Error(`DeepSeek API error ${resp.status}: ${err.slice(0, 200)}`);
+  }
+
+  const data = (await resp.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  return data.choices?.[0]?.message?.content?.trim() ?? "";
+}
+
+// ── Shared ─────────────────────────────────────────────────────────
 
 function formatOffer(rec: KOLReport["recommendation"]): string {
   const parts: string[] = [];
