@@ -1,3 +1,5 @@
+
+
 # KOL Pricing
 
 Paste an X handle, get a tier-classified pricing recommendation + outreach DM in 5 seconds. Open-source. Crypto-native.
@@ -28,8 +30,8 @@ The pricing tables (`src/lib/pricing.ts`) ship with sensible defaults — edit t
 You'll need:
 
 - [Bun](https://bun.sh) 1.x
-- An [X / Twitter API v2 Bearer Token](https://console.x.com)
-- Any LLM API key (for DM generation; the rest of the tool works without it). Default wiring uses [Anthropic](https://console.anthropic.com); swap providers in `server/dmGenerator.ts`.
+- An [X / Twitter API v2 Bearer Token](https://console.x.com) (set as `X_BEARER_TOKEN`)
+- Any LLM API key (for DM generation; the rest of the tool works without it). Default wiring uses [Anthropic](https://console.anthropic.com) (`ANTHROPIC_API_KEY`); swap providers in `server/dmGenerator.ts`.
 
 ```bash
 git clone https://github.com/Antoniaiaiaiaia/kol-pricing.git
